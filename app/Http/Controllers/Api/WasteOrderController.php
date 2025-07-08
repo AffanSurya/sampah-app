@@ -100,11 +100,232 @@ class WasteOrderController extends Controller
     }
 
     /**
+     * Get history for a specific warga/nasabah
+     */
+    public function getWargaHistory($userId)
+    {
+        try {
+            // Verify user is warga/nasabah
+            $user = User::find($userId);
+            if (!$user || $user->role !== 'warga') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found or not authorized for warga history'
+                ], 404);
+            }
+
+            $history = WasteOrder::where('warga_id', $userId)
+                ->with(['warga', 'petugas', 'address', 'orderItems'])
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            return response()->json([
+                'success' => true,
+                'data' => $history->map(function ($order) {
+                    $weights = $order->orderItems->pluck('weight')->toArray();
+                    $categories = $order->orderItems->pluck('category')->toArray();
+                    $totalWargaPoints = $order->orderItems->sum('warga_points');
+
+                    return [
+                        'id' => (string) $order->id,
+                        'date' => $order->created_at->format('Y-m-d'),
+                        'status' => $order->status,
+                        'weight' => $weights,
+                        'total_weight' => array_sum($weights),
+                        'points' => $totalWargaPoints,
+                        'location' => $order->location,
+                        'wasteCategory' => $categories
+                    ];
+                })
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve history',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get history for a specific petugas
+     */
+    public function getPetugasHistory($userId)
+    {
+        try {
+            // Verify user is petugas
+            $user = User::find($userId);
+            if (!$user || $user->role !== 'petugas') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found or not authorized for petugas history'
+                ], 404);
+            }
+
+            $history = WasteOrder::where('petugas_id', $userId)
+                ->with(['warga', 'petugas', 'address', 'orderItems'])
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            return response()->json([
+                'success' => true,
+                'data' => $history->map(function ($order) {
+                    $weights = $order->orderItems->pluck('weight')->toArray();
+                    $categories = $order->orderItems->pluck('category')->toArray();
+                    $totalPetugasPoints = $order->orderItems->sum('petugas_points');
+
+                    return [
+                        'id' => (string) $order->id,
+                        'date' => $order->created_at->format('Y-m-d'),
+                        'status' => $order->status,
+                        'weight' => $weights,
+                        'total_weight' => array_sum($weights),
+                        'points' => $totalPetugasPoints,
+                        'location' => $order->location,
+                        'wasteCategory' => $categories,
+                        'warga_name' => $order->warga?->name
+                    ];
+                })
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve petugas history',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get all history (for admin/petugas)
+     */
+    public function getAllHistory(Request $request)
+    {
+        try {
+            $query = WasteOrder::with(['warga', 'petugas', 'address', 'orderItems'])
+                ->orderBy('created_at', 'desc');
+
+            if ($request->has('status')) {
+                $query->where('status', $request->status);
+            }
+
+            if ($request->has('start_date') && $request->has('end_date')) {
+                $query->whereBetween('created_at', [$request->start_date, $request->end_date]);
+            }
+
+            $history = $query->get();
+
+            return response()->json([
+                'success' => true,
+                'data' => $history->map(function ($order) {
+                    $weights = $order->orderItems->pluck('weight')->toArray();
+                    $categories = $order->orderItems->pluck('category')->toArray();
+                    $totalWargaPoints = $order->orderItems->sum('warga_points');
+                    $totalPetugasPoints = $order->orderItems->sum('petugas_points');
+
+                    return [
+                        'id' => (string) $order->id,
+                        'date' => $order->created_at->format('Y-m-d'),
+                        'status' => $order->status,
+                        'weight' => $weights,
+                        'total_weight' => array_sum($weights),
+                        'warga_points' => $totalWargaPoints,
+                        'petugas_points' => $totalPetugasPoints,
+                        'location' => $order->location,
+                        'wasteCategory' => $categories,
+                        'warga_name' => $order->warga?->name,
+                        'petugas_name' => $order->petugas?->name,
+                    ];
+                })
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to retrieve history',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Complete pickup with weight and points data
+     */
+    public function completePickup(Request $request, string $id)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'petugas_id' => 'required|exists:users,id',
+                'items' => 'required|array',
+                'items.*.category' => 'required|string',
+                'items.*.weight' => 'required|numeric|min:0',
+                'items.*.warga_points' => 'nullable|integer|min:0',
+                'items.*.petugas_points' => 'nullable|integer|min:0'
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            $wasteOrder = WasteOrder::findOrFail($id);
+
+            // Update order status and assign petugas
+            $wasteOrder->update([
+                'petugas_id' => $request->petugas_id,
+                'status' => 'completed'
+            ]);
+
+            // Delete existing order items if any
+            $wasteOrder->orderItems()->delete();
+
+            // Create new order items
+            foreach ($request->items as $item) {
+                $wasteOrder->orderItems()->create([
+                    'category' => $item['category'],
+                    'weight' => $item['weight'],
+                    'warga_points' => $item['warga_points'] ?? ($item['weight'] * 10), // Default: 10 points per kg
+                    'petugas_points' => $item['petugas_points'] ?? ($item['weight'] * 1) // Default: 1 point per kg
+                ]);
+            }
+
+            $wasteOrder->load(['warga', 'petugas', 'address', 'orderItems']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pickup completed successfully',
+                'data' => new WasteOrderResource($wasteOrder)
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to complete pickup',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Display the specified resource.
      */
     public function show(string $id)
     {
-        //
+        try {
+            $wasteOrder = WasteOrder::with(['warga', 'petugas', 'address', 'orderItems'])->findOrFail($id);
+
+            return response()->json([
+                'success' => true,
+                'data' => new WasteOrderResource($wasteOrder)
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Waste order not found',
+                'error' => $e->getMessage()
+            ], 404);
+        }
     }
 
     /**

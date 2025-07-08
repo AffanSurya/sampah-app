@@ -14,25 +14,28 @@ class WasteOrderResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return [
-            'id' => $this->id,
-            'warga' => [
-                'warga_id' => $this->warga->id,
-                'warga_name' => $this->warga->name,
+        $weights = $this->orderItems->pluck('weight')->toArray();
+        $categories = $this->orderItems->pluck('category')->toArray();
+        $totalWargaPoints = $this->orderItems->sum('warga_points');
+        $totalPetugasPoints = $this->orderItems->sum('petugas_points');
 
-            ],
-            'petugas' => $this->petugas ? [
-                'petugas_id' => $this->petugas->id,
-                'petugas_name' => $this->petugas->name,
-            ] : null,
-            'address' => [
-                'street' => $this->address->street,
-                'city' => $this->address->city,
-                'latitude' => $this->address->latitude,
-                'longitude' => $this->address->longitude,
-            ],
+        return [
+            'id' => (string) $this->id,
+            'date' => $this->created_at->format('Y-m-d'),
             'status' => $this->status,
-            'created_at' => $this->created_at->toDateTimeString(),
+            'weight' => $weights,
+            'total_weight' => array_sum($weights),
+            'warga_points' => $totalWargaPoints,
+            'petugas_points' => $totalPetugasPoints,
+            'location' => $this->location,
+            'wasteCategory' => $categories,
+            'warga_id' => $this->warga_id,
+            'petugas_id' => $this->petugas_id,
+            'address_id' => $this->address_id,
+            'warga_name' => $this->warga?->name,
+            'petugas_name' => $this->petugas?->name,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
         ];
     }
 }

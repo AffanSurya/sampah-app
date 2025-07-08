@@ -15,7 +15,8 @@ class OrderItem extends Model
         'waste_order_id',
         'category',
         'weight',
-        'points',
+        'warga_points',
+        'petugas_points'
     ];
 
     public function wasteOrder(): BelongsTo

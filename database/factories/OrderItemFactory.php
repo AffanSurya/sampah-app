@@ -22,7 +22,8 @@ class OrderItemFactory extends Factory
             'waste_order_id' => WasteOrder::factory(),
             'category' => $category,
             'weight' => $weight,
-            'points' => $weight,
+            'warga_points' => $weight,
+            'petugas_points' => $weight * 0.1, // Example: 10% of weight for petugas
             'created_at' => now(),
             'updated_at' => now(),
         ];
