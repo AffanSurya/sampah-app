@@ -17,8 +17,8 @@ class WasteOrder extends Model
         'petugas_id',
         'address_id',
         'status',
-        'latitude',
-        'longitude',
+        'category',
+        'location',
     ];
 
     public function warga(): BelongsTo

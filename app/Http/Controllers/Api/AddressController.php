@@ -51,13 +51,13 @@ class AddressController extends Controller
     public function show(string $userId)
     {
         // method to get all addresses for a user
-        // $addresses = Address::where('user_id', $userId)->get();
+        $addresses = Address::where('user_id', $userId)->get();
 
         // method to get the latest address for a user
-        $address = Address::where('user_id', $userId)->latest()->first();
+        // $address = Address::where('user_id', $userId)->latest()->first();
 
 
-        if ($address->isEmpty()) {
+        if ($addresses->isEmpty()) {
             return response()->json([
                 'message' => 'Alamat tidak ditemukan untuk user ini.'
             ], 404);
@@ -65,7 +65,7 @@ class AddressController extends Controller
 
         return response()->json([
             'message' => 'Alamat ditemukan.',
-            'data' => $address
+            'data' => $addresses
         ], 200);
     }
 

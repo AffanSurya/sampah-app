@@ -17,6 +17,8 @@ return new class extends Migration
             $table->foreignId('petugas_id')->nullable()->constrained('users')->onDelete('set null');
             $table->foreignId('address_id')->nullable()->constrained('addresses')->onDelete('set null');
             $table->enum('status', ['pending', 'in_progress', 'completed'])->default('pending');
+            $table->string(column: 'category');
+            $table->string(column: 'location');
             $table->timestamps();
         });
     }

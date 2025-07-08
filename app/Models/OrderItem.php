@@ -13,16 +13,13 @@ class OrderItem extends Model
 
     protected $fillable = [
         'waste_order_id',
-        'waste_item_is',
-        'weight'
+        'category',
+        'weight',
+        'points',
     ];
 
     public function wasteOrder(): BelongsTo
     {
         return $this->belongsTo(WasteOrder::class);
-    }
-    public function wasteItem(): BelongsTo
-    {
-        return $this->belongsTo(WasteItem::class);
     }
 }

@@ -25,7 +25,8 @@ class User extends Authenticatable
         'password',
         'userType',
         'role',
-        'profile_image'
+        'profile_image',
+        'points'
     ];
 
     /**

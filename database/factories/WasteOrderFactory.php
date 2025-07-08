@@ -23,6 +23,8 @@ class WasteOrderFactory extends Factory
             'petugas_id' => null,
             'address_id' => Address::factory(),
             'status' => $this->faker->randomElement(['pending', 'in_progress', 'completed']),
+            'category' => $this->faker->randomElement(['organik', 'anorganik', 'campuran', 'B3', 'Elektronik']),
+            'location' => $this->faker->address,
             'created_at' => now(),
             'updated_at' => now(),
         ];

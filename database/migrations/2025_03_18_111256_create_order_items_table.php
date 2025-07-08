@@ -14,8 +14,9 @@ return new class extends Migration
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('waste_order_id')->constrained('waste_orders')->onDelete('cascade');
-            $table->foreignId('waste_item_id')->constrained('waste_items')->onDelete('cascade');
+            $table->string(column: 'category');
             $table->float('weight');
+            $table->integer('points')->default(0);
             $table->timestamps();
         });
     }

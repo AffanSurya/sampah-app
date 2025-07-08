@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Models\WasteItem;
 use App\Models\WasteOrder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -11,17 +10,19 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class OrderItemFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
+        $categories = ['Organik', 'Anorganik', 'B3 (Berbahaya)', 'Elektronik', 'Campuran'];
+
+        $category = $this->faker->randomElement($categories);
+
+        $weight = $this->faker->randomFloat(2, 1, 20);
+
         return [
             'waste_order_id' => WasteOrder::factory(),
-            'waste_item_id' => WasteItem::factory(),
-            'weight' => $this->faker->randomFloat(2, 1, 20),
+            'category' => $category,
+            'weight' => $weight,
+            'points' => $weight,
             'created_at' => now(),
             'updated_at' => now(),
         ];

@@ -34,4 +34,20 @@ class Address extends Model
     {
         return $this->hasMany(WasteOrder::class);
     }
+
+    // Accessor untuk mendapatkan alamat lengkap
+    public function getFullAddressAttribute(): string
+    {
+        $parts = array_filter([
+            $this->street,
+            "RT {$this->rt}",
+            "RW {$this->rw}",
+            $this->district,
+            $this->city,
+            $this->province,
+            $this->postal_code
+        ]);
+        
+        return implode(', ', $parts);
+    }
 }
