@@ -24,7 +24,7 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'profile_image' => $request->profile_image,
-            'role' => $request->role ?? 'warga',
+            'role' => $request->role ?? 'nasabah',
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;

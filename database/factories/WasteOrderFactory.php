@@ -19,7 +19,7 @@ class WasteOrderFactory extends Factory
     public function definition(): array
     {
         return [
-            'warga_id' => User::factory(),
+            'nasabah_id' => User::factory(),
             'petugas_id' => null,
             'address_id' => Address::factory(),
             'status' => $this->faker->randomElement(['pending', 'in_progress', 'completed']),

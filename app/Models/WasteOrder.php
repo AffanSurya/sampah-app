@@ -13,7 +13,7 @@ class WasteOrder extends Model
     use HasFactory;
 
     protected $fillable = [
-        'warga_id',
+        'nasabah_id',
         'petugas_id',
         'address_id',
         'status',
@@ -21,9 +21,9 @@ class WasteOrder extends Model
         'location',
     ];
 
-    public function warga(): BelongsTo
+    public function nasabah(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'warga_id');
+        return $this->belongsTo(User::class, 'nasabah_id');
     }
 
     public function petugas(): BelongsTo

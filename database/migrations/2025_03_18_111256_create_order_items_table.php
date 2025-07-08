@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('waste_order_id')->constrained('waste_orders')->onDelete('cascade');
             $table->string(column: 'category');
             $table->float('weight');
-            $table->integer('warga_points')->default(0);
+            $table->integer('nasabah_points')->default(0);
             $table->integer('petugas_points')->default(0);
             $table->timestamps();
         });

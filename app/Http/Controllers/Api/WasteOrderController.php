@@ -17,7 +17,7 @@ class WasteOrderController extends Controller
      */
     public function showPendingStatus()
     {
-        $pendingOrders = WasteOrder::where('status', 'pending')->with(['warga', 'petugas', 'address'])->get();
+        $pendingOrders = WasteOrder::where('status', 'pending')->with(['nasabah', 'petugas', 'address'])->get();
 
         return WasteOrderResource::collection($pendingOrders);
     }
@@ -39,7 +39,7 @@ class WasteOrderController extends Controller
             // Validation rules
             $validator = Validator::make($request->all(), [
                 'category' => 'required|string|max:255',
-                'warga_id' => 'required|exists:users,id',
+                'nasabah_id' => 'required|exists:users,id',
                 'address_id' => 'required|exists:addresses,id'
             ]);
 
@@ -52,7 +52,7 @@ class WasteOrderController extends Controller
             }
 
             // Validate that user exists and has correct role
-            $user = User::find($request->warga_id);
+            $user = User::find($request->nasabah_id);
             if (!$user) {
                 return response()->json([
                     'success' => false,
@@ -62,7 +62,7 @@ class WasteOrderController extends Controller
 
             // Validate that address belongs to the user
             $address = Address::where('id', $request->address_id)
-                ->where('user_id', $request->warga_id)
+                ->where('user_id', $request->nasabah_id)
                 ->first();
 
             if (!$address) {
@@ -74,7 +74,7 @@ class WasteOrderController extends Controller
 
             // Create waste order
             $wasteOrder = WasteOrder::create([
-                'warga_id' => $request->warga_id,
+                'nasabah_id' => $request->nasabah_id,
                 'address_id' => $request->address_id,
                 'category' => $request->category,
                 'location' => $address->full_address ?? $address->address,
@@ -83,7 +83,7 @@ class WasteOrderController extends Controller
             ]);
 
             // Load relationships for response
-            $wasteOrder->load(['warga', 'address']);
+            $wasteOrder->load(['nasabah', 'address']);
 
             return response()->json([
                 'success' => true,
@@ -100,22 +100,22 @@ class WasteOrderController extends Controller
     }
 
     /**
-     * Get history for a specific warga/nasabah
+     * Get history for a specific nasabah
      */
-    public function getWargaHistory($userId)
+    public function getnasabahHistory($userId)
     {
         try {
-            // Verify user is warga/nasabah
+            // Verify user is nasabah
             $user = User::find($userId);
-            if (!$user || $user->role !== 'warga') {
+            if (!$user || $user->role !== 'nasabah') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User not found or not authorized for warga history'
+                    'message' => 'User not found or not authorized for nasabah history'
                 ], 404);
             }
 
-            $history = WasteOrder::where('warga_id', $userId)
-                ->with(['warga', 'petugas', 'address', 'orderItems'])
+            $history = WasteOrder::where('nasabah_id', $userId)
+                ->with(['nasabah', 'petugas', 'address', 'orderItems'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -124,7 +124,7 @@ class WasteOrderController extends Controller
                 'data' => $history->map(function ($order) {
                     $weights = $order->orderItems->pluck('weight')->toArray();
                     $categories = $order->orderItems->pluck('category')->toArray();
-                    $totalWargaPoints = $order->orderItems->sum('warga_points');
+                    $totalnasabahPoints = $order->orderItems->sum('nasabah_points');
 
                     return [
                         'id' => (string) $order->id,
@@ -132,7 +132,7 @@ class WasteOrderController extends Controller
                         'status' => $order->status,
                         'weight' => $weights,
                         'total_weight' => array_sum($weights),
-                        'points' => $totalWargaPoints,
+                        'points' => $totalnasabahPoints,
                         'location' => $order->location,
                         'wasteCategory' => $categories
                     ];
@@ -163,7 +163,7 @@ class WasteOrderController extends Controller
             }
 
             $history = WasteOrder::where('petugas_id', $userId)
-                ->with(['warga', 'petugas', 'address', 'orderItems'])
+                ->with(['nasabah', 'petugas', 'address', 'orderItems'])
                 ->orderBy('created_at', 'desc')
                 ->get();
 
@@ -183,7 +183,7 @@ class WasteOrderController extends Controller
                         'points' => $totalPetugasPoints,
                         'location' => $order->location,
                         'wasteCategory' => $categories,
-                        'warga_name' => $order->warga?->name
+                        'nasabah_name' => $order->nasabah?->name
                     ];
                 })
             ]);
@@ -202,7 +202,7 @@ class WasteOrderController extends Controller
     public function getAllHistory(Request $request)
     {
         try {
-            $query = WasteOrder::with(['warga', 'petugas', 'address', 'orderItems'])
+            $query = WasteOrder::with(['nasabah', 'petugas', 'address', 'orderItems'])
                 ->orderBy('created_at', 'desc');
 
             if ($request->has('status')) {
@@ -220,7 +220,7 @@ class WasteOrderController extends Controller
                 'data' => $history->map(function ($order) {
                     $weights = $order->orderItems->pluck('weight')->toArray();
                     $categories = $order->orderItems->pluck('category')->toArray();
-                    $totalWargaPoints = $order->orderItems->sum('warga_points');
+                    $totalnasabahPoints = $order->orderItems->sum('nasabah_points');
                     $totalPetugasPoints = $order->orderItems->sum('petugas_points');
 
                     return [
@@ -229,11 +229,11 @@ class WasteOrderController extends Controller
                         'status' => $order->status,
                         'weight' => $weights,
                         'total_weight' => array_sum($weights),
-                        'warga_points' => $totalWargaPoints,
+                        'nasabah_points' => $totalnasabahPoints,
                         'petugas_points' => $totalPetugasPoints,
                         'location' => $order->location,
                         'wasteCategory' => $categories,
-                        'warga_name' => $order->warga?->name,
+                        'nasabah_name' => $order->nasabah?->name,
                         'petugas_name' => $order->petugas?->name,
                     ];
                 })
@@ -258,7 +258,7 @@ class WasteOrderController extends Controller
                 'items' => 'required|array',
                 'items.*.category' => 'required|string',
                 'items.*.weight' => 'required|numeric|min:0',
-                'items.*.warga_points' => 'nullable|integer|min:0',
+                'items.*.nasabah_points' => 'nullable|integer|min:0',
                 'items.*.petugas_points' => 'nullable|integer|min:0'
             ]);
 
@@ -286,12 +286,12 @@ class WasteOrderController extends Controller
                 $wasteOrder->orderItems()->create([
                     'category' => $item['category'],
                     'weight' => $item['weight'],
-                    'warga_points' => $item['warga_points'] ?? ($item['weight'] * 10), // Default: 10 points per kg
+                    'nasabah_points' => $item['nasabah_points'] ?? ($item['weight'] * 10), // Default: 10 points per kg
                     'petugas_points' => $item['petugas_points'] ?? ($item['weight'] * 1) // Default: 1 point per kg
                 ]);
             }
 
-            $wasteOrder->load(['warga', 'petugas', 'address', 'orderItems']);
+            $wasteOrder->load(['nasabah', 'petugas', 'address', 'orderItems']);
 
             return response()->json([
                 'success' => true,
@@ -313,7 +313,7 @@ class WasteOrderController extends Controller
     public function show(string $id)
     {
         try {
-            $wasteOrder = WasteOrder::with(['warga', 'petugas', 'address', 'orderItems'])->findOrFail($id);
+            $wasteOrder = WasteOrder::with(['nasabah', 'petugas', 'address', 'orderItems'])->findOrFail($id);
 
             return response()->json([
                 'success' => true,

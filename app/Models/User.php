@@ -60,7 +60,7 @@ class User extends Authenticatable
 
     public function ordersCreated(): HasMany
     {
-        return $this->hasMany(WasteOrder::class, 'warga_id');
+        return $this->hasMany(WasteOrder::class, 'nasabah_id');
     }
 
     public function ordersHandled(): HasMany

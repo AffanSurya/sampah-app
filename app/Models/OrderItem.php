@@ -15,7 +15,7 @@ class OrderItem extends Model
         'waste_order_id',
         'category',
         'weight',
-        'warga_points',
+        'nasabah_points',
         'petugas_points'
     ];
 

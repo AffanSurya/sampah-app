@@ -16,7 +16,7 @@ class WasteOrderResource extends JsonResource
     {
         $weights = $this->orderItems->pluck('weight')->toArray();
         $categories = $this->orderItems->pluck('category')->toArray();
-        $totalWargaPoints = $this->orderItems->sum('warga_points');
+        $totalnasabahPoints = $this->orderItems->sum('nasabah_points');
         $totalPetugasPoints = $this->orderItems->sum('petugas_points');
 
         return [
@@ -25,14 +25,14 @@ class WasteOrderResource extends JsonResource
             'status' => $this->status,
             'weight' => $weights,
             'total_weight' => array_sum($weights),
-            'warga_points' => $totalWargaPoints,
+            'nasabah_points' => $totalnasabahPoints,
             'petugas_points' => $totalPetugasPoints,
             'location' => $this->location,
             'wasteCategory' => $categories,
-            'warga_id' => $this->warga_id,
+            'nasabah_id' => $this->nasabah_id,
             'petugas_id' => $this->petugas_id,
             'address_id' => $this->address_id,
-            'warga_name' => $this->warga?->name,
+            'nasabah_name' => $this->nasabah?->name,
             'petugas_name' => $this->petugas?->name,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

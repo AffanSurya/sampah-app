@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('waste_orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('warga_id')->constrained('users')->onDelete('cascade');
+            $table->foreignId('nasabah_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('petugas_id')->nullable()->constrained('users')->onDelete('set null');
             $table->foreignId('address_id')->nullable()->constrained('addresses')->onDelete('set null');
             $table->enum('status', ['pending', 'in_progress', 'completed'])->default('pending');
