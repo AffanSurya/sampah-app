@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\WasteOrder;
+use App\Models\CategoryWaste;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -12,18 +13,13 @@ class OrderItemFactory extends Factory
 {
     public function definition(): array
     {
-        $categories = ['Organik', 'Anorganik', 'B3 (Berbahaya)', 'Elektronik', 'Campuran'];
-
-        $category = $this->faker->randomElement($categories);
-
-        $weight = $this->faker->randomFloat(2, 1, 20);
+        $weight = $this->faker->randomFloat(2, 0.5, 20);
 
         return [
             'waste_order_id' => WasteOrder::factory(),
-            'category' => $category,
+            'category_waste_id' => CategoryWaste::inRandomOrder()->first()?->id ?? CategoryWaste::factory(),
             'weight' => $weight,
-            'nasabah_points' => $weight,
-            'petugas_points' => $weight * 0.1, // Example: 10% of weight for petugas
+            'nasabah_saldo' => (int) ($weight * $this->faker->numberBetween(500, 2000)),
             'created_at' => now(),
             'updated_at' => now(),
         ];

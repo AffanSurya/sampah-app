@@ -14,28 +14,28 @@ class WasteOrderResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $weights = $this->orderItems->pluck('weight')->toArray();
-        $categories = $this->orderItems->pluck('category')->toArray();
-        $totalnasabahPoints = $this->orderItems->sum('nasabah_points');
-        $totalPetugasPoints = $this->orderItems->sum('petugas_points');
+        $weights = $this->resource->orderItems->pluck('weight')->toArray();
+        $categories = $this->resource->orderItems->pluck('category')->toArray();
+        $totalnasabahSaldo = $this->resource->orderItems->sum('nasabah_saldo');
+
 
         return [
-            'id' => (string) $this->id,
-            'date' => $this->created_at->format('Y-m-d'),
-            'status' => $this->status,
+            'id' => (string) $this->resource->id,
+            'date' => $this->resource->created_at->format('Y-m-d'),
+            'status' => $this->resource->status,
             'weight' => $weights,
             'total_weight' => array_sum($weights),
-            'nasabah_points' => $totalnasabahPoints,
-            'petugas_points' => $totalPetugasPoints,
-            'location' => $this->location,
+            'nasabah_saldo' => $totalnasabahSaldo,
+
+            'location' => $this->resource->location,
             'wasteCategory' => $categories,
-            'nasabah_id' => $this->nasabah_id,
-            'petugas_id' => $this->petugas_id,
-            'address_id' => $this->address_id,
-            'nasabah_name' => $this->nasabah?->name,
-            'petugas_name' => $this->petugas?->name,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'nasabah_id' => $this->resource->nasabah_id,
+            'petugas_id' => $this->resource->petugas_id,
+            'address_id' => $this->resource->address_id,
+            'nasabah_name' => $this->resource->nasabah?->name,
+            'petugas_name' => $this->resource->petugas?->name,
+            'created_at' => $this->resource->created_at,
+            'updated_at' => $this->resource->updated_at,
         ];
     }
 }

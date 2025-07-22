@@ -20,17 +20,17 @@ class HomeController extends Controller
     {
         try {
             // Find user by ID
-            $user = User::find($userId);
+            $user = User::query()->where('id', $userId)->first();
 
-            if (!$user) {
+            if (!$user || !($user instanceof User)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'User not found'
                 ], 404);
             }
 
-            // Get user points
-            $userPoints = $user->points ?? 0;
+            // Get user saldo
+            $userSaldo = $user->saldo ?? 0;
 
             // Get order statistics for the specific user
             $orderStats = [
@@ -47,7 +47,7 @@ class HomeController extends Controller
                 'data' => [
                     'user_id' => $user->id,
                     'user_name' => $user->name,
-                    'points' => $userPoints,
+                    'saldo' => $userSaldo,
                     'stats' => $orderStats,
 
                 ]
@@ -107,7 +107,7 @@ class HomeController extends Controller
                 'data' => [
                     'user_id' => $user->id,
                     'user_name' => $user->name,
-                    'points' => $user->points,
+                    'saldo' => $user->saldo,
                     'stats' => $handledOrderStats,
                 ]
             ], 200);

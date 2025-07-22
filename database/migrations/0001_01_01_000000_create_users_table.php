@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('usertype')->nullable();
             $table->string('profile_image')->nullable();
             $table->enum('role', ['nasabah', 'petugas', 'admin'])->default('nasabah');
-            $table->integer('points')->default(0);
+            $table->integer('saldo')->default(0);
             $table->rememberToken();
             $table->timestamps();
         });
