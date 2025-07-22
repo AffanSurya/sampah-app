@@ -8,14 +8,6 @@ use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
     public function customerStats($userId)
     {
         try {
@@ -102,13 +94,22 @@ class HomeController extends Controller
                 ->where('created_at', '>=', now()->subDays(30))
                 ->count();
 
+            // Get total waste collected (sum of weight from order items of completed orders)
+            $totalWasteCollected = $user->ordersHandled()
+                ->where('status', 'completed')
+                ->with('orderItems')
+                ->get()
+                ->sum(function ($order) {
+                    return $order->orderItems->sum('weight');
+                });
+
             return response()->json([
                 'success' => true,
                 'data' => [
                     'user_id' => $user->id,
                     'user_name' => $user->name,
-                    'saldo' => $user->saldo,
                     'stats' => $handledOrderStats,
+                    'total_waste_collected' => $totalWasteCollected,
                 ]
             ], 200);
         } catch (\Exception $e) {
@@ -118,37 +119,5 @@ class HomeController extends Controller
                 'error' => $e->getMessage()
             ], 500);
         }
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }

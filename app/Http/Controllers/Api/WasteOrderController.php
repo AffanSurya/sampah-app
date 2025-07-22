@@ -25,10 +25,15 @@ class WasteOrderController extends Controller
         return response()->json([
             'success' => true,
             'data' => $pendingOrders->map(function ($order) {
+                // Ensure order is properly loaded
+                if (!$order || !isset($order->id)) {
+                    return null;
+                }
+
                 // Get waste categories from order items with relationship
                 $wasteCategories = $order->orderItems->isNotEmpty()
                     ? $order->orderItems->pluck('categoryWaste.name')->toArray()
-                    : [$order->category];
+                    : [$order->category ?? 'Unknown'];
 
                 return [
                     'id' => $order->id,
@@ -43,10 +48,10 @@ class WasteOrderController extends Controller
                         'city' => $order->address?->city ?? ''
                     ],
                     'wasteCategory' => $wasteCategories,
-                    'status' => $order->status,
-                    'distance' => 0 // You can calculate actual distance based on petugas location if needed
+                    'status' => $order->status ?? 'unknown',
+                    'distance' => 0
                 ];
-            })
+            })->filter() // Remove null values
         ]);
     }
 
@@ -73,10 +78,15 @@ class WasteOrderController extends Controller
             return response()->json([
                 'success' => true,
                 'data' => $inProgressOrders->map(function ($order) {
+                    // Ensure order is properly loaded
+                    if (!$order || !isset($order->id)) {
+                        return null;
+                    }
+
                     // Get waste categories from order items with relationship
                     $wasteCategories = $order->orderItems->isNotEmpty()
                         ? $order->orderItems->pluck('categoryWaste.name')->toArray()
-                        : [$order->category];
+                        : [$order->category ?? 'Unknown'];
 
                     return [
                         'id' => $order->id,
@@ -95,12 +105,12 @@ class WasteOrderController extends Controller
                             'city' => $order->address?->city ?? ''
                         ],
                         'wasteCategory' => $wasteCategories,
-                        'status' => $order->status,
-                        'location' => $order->location,
-                        'created_at' => $order->created_at->format('Y-m-d H:i:s'),
-                        'distance' => 0 // You can calculate actual distance based on petugas location if needed
+                        'status' => $order->status ?? 'unknown',
+                        'location' => $order->location ?? '',
+                        'created_at' => $order->created_at?->format('Y-m-d H:i:s') ?? '',
+                        'distance' => 0
                     ];
-                })
+                })->filter() // Remove null values
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -140,8 +150,10 @@ class WasteOrderController extends Controller
                 ], 422);
             }
 
+            $validated = $validator->validated();
+
             // Validate that user exists and has correct role
-            $user = User::find($request->nasabah_id);
+            $user = User::find($validated['nasabah_id']);
             if (!$user) {
                 return response()->json([
                     'success' => false,
@@ -150,7 +162,7 @@ class WasteOrderController extends Controller
             }
 
             // Check if nasabah already has a non-completed waste order
-            $existingOrder = WasteOrder::where('nasabah_id', $request->nasabah_id)
+            $existingOrder = WasteOrder::where('nasabah_id', $validated['nasabah_id'])
                 ->whereIn('status', ['pending', 'in_progress'])
                 ->first();
 
@@ -167,8 +179,8 @@ class WasteOrderController extends Controller
             }
 
             // Validate that address belongs to the user
-            $address = Address::where('id', $request->address_id)
-                ->where('user_id', $request->nasabah_id)
+            $address = Address::where('id', $validated['address_id'])
+                ->where('user_id', $validated['nasabah_id'])
                 ->first();
 
             if (!$address) {
@@ -180,10 +192,10 @@ class WasteOrderController extends Controller
 
             // Create waste order
             $wasteOrder = WasteOrder::create([
-                'nasabah_id' => $request->nasabah_id,
-                'address_id' => $request->address_id,
-                'category' => $request->category,
-                'location' => $address->full_address ?? $address->address,
+                'nasabah_id' => $validated['nasabah_id'],
+                'address_id' => $validated['address_id'],
+                'category' => $validated['category'],
+                'location' => $address->full_address ?? $address->street ?? 'Unknown Location',
                 'status' => 'pending',
                 'petugas_id' => null
             ]);
@@ -206,102 +218,6 @@ class WasteOrderController extends Controller
     }
 
     /**
-     * Get history for a specific nasabah
-     */
-    public function getnasabahHistory($userId)
-    {
-        try {
-            // Verify user is nasabah
-            $user = User::find($userId);
-            if (!$user || $user->role !== 'nasabah') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'User not found or not authorized for nasabah history'
-                ], 404);
-            }
-
-            $history = WasteOrder::where('nasabah_id', $userId)
-                ->with(['nasabah', 'petugas', 'address', 'orderItems.categoryWaste'])
-                ->orderBy('created_at', 'desc')
-                ->get();
-
-            return response()->json([
-                'success' => true,
-                'data' => $history->map(function ($order) {
-                    $weights = $order->orderItems->pluck('weight')->toArray();
-                    $categories = $order->orderItems->pluck('categoryWaste.name')->toArray();
-                    $totalnasabahSaldo = $order->orderItems->sum('nasabah_saldo');
-
-                    return [
-                        'id' => (string) $order->id,
-                        'date' => $order->created_at->format('Y-m-d'),
-                        'status' => $order->status,
-                        'weight' => $weights,
-                        'total_weight' => array_sum($weights),
-                        'saldo' => $totalnasabahSaldo,
-                        'location' => $order->location,
-                        'wasteCategory' => $categories
-                    ];
-                })
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to retrieve history',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Get history for a specific petugas
-     */
-    public function getPetugasHistory($userId)
-    {
-        try {
-            // Verify user is petugas
-            $user = User::find($userId);
-            if (!$user || $user->role !== 'petugas') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'User not found or not authorized for petugas history'
-                ], 404);
-            }
-
-            $history = WasteOrder::where('petugas_id', $userId)
-                ->with(['nasabah', 'petugas', 'address', 'orderItems.categoryWaste'])
-                ->orderBy('created_at', 'desc')
-                ->get();
-
-            return response()->json([
-                'success' => true,
-                'data' => $history->map(function ($order) {
-                    $weights = $order->orderItems->pluck('weight')->toArray();
-                    $categories = $order->orderItems->pluck('categoryWaste.name')->toArray();
-
-                    return [
-                        'id' => (string) $order->id,
-                        'date' => $order->created_at->format('Y-m-d'),
-                        'status' => $order->status,
-                        'weight' => $weights,
-                        'total_weight' => array_sum($weights),
-                        'location' => $order->location,
-                        'wasteCategory' => $categories,
-                        'nasabah_name' => $order->nasabah?->name
-                    ];
-                })
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to retrieve petugas history',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-
-    /**
      * Accept waste order and assign petugas (change status to in_progress)
      */
     public function acceptOrder(Request $request, string $id)
@@ -319,8 +235,10 @@ class WasteOrderController extends Controller
                 ], 422);
             }
 
+            $validated = $validator->validated();
+
             // Verify petugas exists and has correct role
-            $petugas = User::find($request->petugas_id);
+            $petugas = User::find($validated['petugas_id']);
             if (!$petugas || $petugas->role !== 'petugas') {
                 return response()->json([
                     'success' => false,
@@ -340,7 +258,7 @@ class WasteOrderController extends Controller
 
             // Update order status and assign petugas
             $wasteOrder->update([
-                'petugas_id' => $request->petugas_id,
+                'petugas_id' => $validated['petugas_id'],
                 'status' => 'in_progress'
             ]);
 
@@ -399,88 +317,6 @@ class WasteOrderController extends Controller
     }
 
     /**
-     * Fill waste details by petugas (categories and weights)
-     */
-    public function fillWasteDetails(Request $request, string $id)
-    {
-        try {
-            $validator = Validator::make($request->all(), [
-                'petugas_id' => 'required|exists:users,id',
-                'items' => 'required|array|min:1',
-                'items.*.category_waste_id' => 'required|exists:category_waste,id',
-                'items.*.weight' => 'required|numeric|min:0.1'
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], 422);
-            }
-
-            // Verify petugas exists and has correct role
-            $petugas = User::find($request->petugas_id);
-            if (!$petugas || $petugas->role !== 'petugas') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Invalid petugas or user is not a petugas'
-                ], 400);
-            }
-
-            $wasteOrder = WasteOrder::findOrFail($id);
-
-            // Check if order is in in_progress status and assigned to this petugas
-            if ($wasteOrder->status !== 'in_progress') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Order must be in progress to fill waste details'
-                ], 400);
-            }
-
-            if ($wasteOrder->petugas_id !== $request->petugas_id) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'You are not assigned to this order'
-                ], 403);
-            }
-
-            // Delete existing order items if any
-            $wasteOrder->orderItems()->delete();
-
-            // Create new order items with waste details
-            foreach ($request->items as $item) {
-                $wasteOrder->orderItems()->create([
-                    'category_waste_id' => $item['category_waste_id'],
-                    'weight' => $item['weight'],
-                    'nasabah_saldo' => 0
-                ]);
-            }
-
-            // Update status to in_transit after filling details
-            $wasteOrder->update([
-                'status' => 'in_transit'
-            ]);
-
-            $wasteOrder->load(['nasabah', 'petugas', 'address', 'orderItems']);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Waste details filled successfully',
-                'data' => new WasteOrderResource($wasteOrder)
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to fill waste details',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-
-
-    /**
      * Display the specified resource.
      */
     public function show(string $id)
@@ -499,21 +335,5 @@ class WasteOrderController extends Controller
                 'error' => $e->getMessage()
             ], 404);
         }
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
     }
 }
