@@ -16,9 +16,16 @@ Route::post('/login', [AuthController::class, 'login']);
 
 
 Route::get('/wasteOrder/show/pending', [WasteOrderController::class, 'showPendingStatus']);
+Route::get('/wasteOrder/show/in-progress/{petugasId}', [WasteOrderController::class, 'showInProgressByPetugas']);
 Route::post('/wasteOrder/create', [WasteOrderController::class, 'createWasteOrder']);
 Route::get('/wasteOrder/history/nasabah/{userId}', [WasteOrderController::class, 'getnasabahHistory']);
 Route::get('/wasteOrder/history/petugas/{userId}', [WasteOrderController::class, 'getPetugasHistory']);
+
+Route::put('/wasteOrder/{id}/accept', [WasteOrderController::class, 'acceptOrder']);
+Route::put('/wasteOrder/{id}/cancel', [WasteOrderController::class, 'cancelOrder']);
+Route::put('/wasteOrder/{id}/fill-details', [WasteOrderController::class, 'fillWasteDetails']);
+Route::put('/wasteOrder/{id}/complete', [WasteOrderController::class, 'completePickup']);
+
 
 Route::get('/customerStats/{userId}', [HomeController::class, 'customerStats']);
 Route::get('/officerStats/{userId}', [HomeController::class, 'officerStats']);
