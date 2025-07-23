@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\WasteOrderResource;
 use App\Models\User;
 use App\Models\WasteOrder;
+use App\Models\CategoryWaste;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -63,18 +64,31 @@ class WastePickupController extends Controller
             // Delete existing order items if any
             $wasteOrder->orderItems()->delete();
 
-            // Create new order items with waste details
+            $totalNasabahSaldo = 0;
+
+            // Create new order items with waste details and calculate saldo
             foreach ($validated['items'] as $item) {
+                // Get category waste to get price per kg
+                $categoryWaste = CategoryWaste::findOrFail($item['category_waste_id']);
+                
+                // Calculate nasabah_saldo = weight * price_per_kg
+                $nasabahSaldo = $item['weight'] * $categoryWaste->price_per_kg;
+                $totalNasabahSaldo += $nasabahSaldo;
+
                 $wasteOrder->orderItems()->create([
                     'category_waste_id' => $item['category_waste_id'],
                     'weight' => $item['weight'],
-                    'nasabah_saldo' => 0
+                    'nasabah_saldo' => $nasabahSaldo
                 ]);
             }
 
-            // Update status to in_transit after filling details
+            // Add total nasabah_saldo to user's saldo
+            $nasabah = $wasteOrder->nasabah;
+            $nasabah->increment('saldo', $totalNasabahSaldo);
+
+            // Update status to completed after filling details
             $wasteOrder->update([
-                'status' => 'in_transit'
+                'status' => 'completed'
             ]);
 
             $wasteOrder->load(['nasabah', 'petugas', 'address', 'orderItems']);
@@ -88,100 +102,6 @@ class WastePickupController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to fill waste details',
-                'error' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Complete pickup with weight and saldo data
-     */
-    public function completePickup(Request $request, string $id)
-    {
-        try {
-            $validator = Validator::make($request->all(), [
-                'petugas_id' => 'required|exists:users,id'
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], 422);
-            }
-
-            $validated = $validator->validated();
-
-            $wasteOrder = WasteOrder::findOrFail($id);
-
-            // Check if order is in in_transit status and has waste details
-            if ($wasteOrder->status !== 'in_transit') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Order must be in transit to complete'
-                ], 400);
-            }
-
-            if ($wasteOrder->petugas_id !== $validated['petugas_id']) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'You are not assigned to this order'
-                ], 403);
-            }
-
-            // Check if waste details have been filled
-            if ($wasteOrder->orderItems()->count() === 0) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Please fill waste details before completing the pickup'
-                ], 400);
-            }
-
-            // Calculate and update saldo for each order item
-            $totalNasabahSaldo = 0;
-
-            foreach ($wasteOrder->orderItems as $item) {
-                $categoryWaste = $item->categoryWaste;
-
-                // Calculate nasabah saldo based on category type and price
-                $basePoints = $item->weight * $categoryWaste->price_per_kg;
-                $nasabahMultiplier = match ($categoryWaste->type) {
-                    'Organik' => 1.2,
-                    'Anorganik' => 1.5,
-                    'Elektronik' => 2.5,
-                    'B3 (Berbahaya)' => 2.0,
-                    'Campuran' => 1.0,
-                    default => 1.2
-                };
-                $nasabahSaldo = (int) floor($basePoints * $nasabahMultiplier);
-
-                $item->update([
-                    'nasabah_saldo' => $nasabahSaldo
-                ]);
-
-                $totalNasabahSaldo += $nasabahSaldo;
-            }
-
-            // Update user saldo (only nasabah gets saldo)
-            $wasteOrder->nasabah->increment('saldo', $totalNasabahSaldo);
-
-            // Update order status to completed
-            $wasteOrder->update([
-                'status' => 'completed'
-            ]);
-
-            $wasteOrder->load(['nasabah', 'petugas', 'address', 'orderItems']);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Pickup completed successfully',
-                'data' => new WasteOrderResource($wasteOrder)
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to complete pickup',
                 'error' => $e->getMessage()
             ], 500);
         }

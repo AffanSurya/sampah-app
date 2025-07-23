@@ -16,6 +16,9 @@ Route::get('/user', function (Request $request) {
 
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::put('/user/update', [AuthController::class, 'update']);
+
+
 
 // Core waste order management routes
 Route::get('/wasteOrder/show/pending', [WasteOrderController::class, 'showPendingStatus']);
