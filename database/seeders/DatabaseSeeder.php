@@ -27,6 +27,11 @@ class DatabaseSeeder extends Seeder
 
         Product::factory(20)->create();
 
+        // Seed CategoryWaste first before creating WasteOrders
+        $this->call([
+            CategoryWasteSeeder::class,
+        ]);
+
         // User::factory()->count(10)->create(); // Membuat 10 User
 
         // Address::factory()->count(5)->create(); // Membuat 5 alamat

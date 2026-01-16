@@ -75,4 +75,89 @@ class AuthController extends Controller
             ]
         ]);
     }
+
+    public function update(Request $request)
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'email' => 'sometimes|required|email|unique:users,email,' . $user->id,
+            'profile_image' => 'nullable|string'
+        ]);
+
+        $updateData = [];
+
+        if ($request->has('name')) {
+            $updateData['name'] = $request->input('name');
+        }
+
+        if ($request->has('email')) {
+            $updateData['email'] = $request->input('email');
+        }
+
+        if ($request->has('profile_image')) {
+            $updateData['profile_image'] = $request->input('profile_image');
+        }
+
+        $user->update($updateData);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'User updated successfully',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'profile_image' => $user->profile_image,
+                'saldo' => $user->saldo ?? 0,
+            ]
+        ]);
+    }
+
+    public function updateById(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'name' => 'sometimes|required|string|max:255',
+            'email' => 'sometimes|required|email|unique:users,email,' . $user->id,
+            'profile_image' => 'nullable|string',
+            'role' => 'sometimes|in:nasabah,petugas,admin'
+        ]);
+
+        $updateData = [];
+
+        if ($request->has('name')) {
+            $updateData['name'] = $request->input('name');
+        }
+
+        if ($request->has('email')) {
+            $updateData['email'] = $request->input('email');
+        }
+
+        if ($request->has('profile_image')) {
+            $updateData['profile_image'] = $request->input('profile_image');
+        }
+
+        if ($request->has('role')) {
+            $updateData['role'] = $request->input('role');
+        }
+
+        $user->update($updateData);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'User updated successfully',
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'profile_image' => $user->profile_image,
+                'saldo' => $user->saldo ?? 0,
+            ]
+        ]);
+    }
 }

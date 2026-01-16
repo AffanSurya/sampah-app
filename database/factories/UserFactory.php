@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'role' => $this->faker->randomElement(['nasabah', 'petugas']),
-            'points' => fake()->numberBetween(0, 1000),
+            'saldo' => fake()->numberBetween(1000, 10000),
             'remember_token' => Str::random(10),
         ];
     }
